@@ -1,0 +1,29 @@
+// 在 https://zhuanlan.zhihu.com/write 页面用 javascript_tool 一次执行：标题+正文+图片+专栏+话题。
+// 用法: window.P={sha:'<提交sha>',id:'g1_03',col:'<专栏名(下拉里显示的完整名)>'}; (0,eval)(await fetch(`https://raw.githubusercontent.com/15621911365/jlpt-img-relay/${P.sha}/relay/zhihu/fill.js`).then(r=>r.text()))
+// 执行完用真实鼠标点右下角「发布」(≈ 坐标 973,768)，JS click 发布无效。
+(async()=>{
+const {sha,id,col:COL}=window.P;const BASE=`https://raw.githubusercontent.com/15621911365/jlpt-img-relay/${sha}/relay/zhihu/${id}/`;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fire=e=>{for(const t of ['mousedown','mouseup','click'])e.dispatchEvent(new MouseEvent(t,{bubbles:true,cancelable:true,view:window}));};
+const leaf=t=>[...document.querySelectorAll('*')].filter(e=>e.children.length===0&&e.innerText&&e.innerText.trim()===t&&e.getBoundingClientRect().width>0);
+const j=await fetch(BASE+'post.json').then(r=>r.json());
+const ta=document.querySelector('textarea');
+Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(ta,j.title);ta.dispatchEvent(new Event('input',{bubbles:true}));
+const ed=document.querySelector('.public-DraftEditor-content');
+const endCaret=()=>{ed.focus();const s=getSelection();s.selectAllChildren(ed);s.collapseToEnd();};
+const paste=f=>{const dt=new DataTransfer();f(dt);ed.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));};
+const img=async n=>{const b=await fetch(BASE+n).then(r=>r.blob());endCaret();paste(dt=>dt.items.add(new File([b],n,{type:b.type||'image/png'})));await sleep(2500);};
+await img(j.images[0]);endCaret();paste(dt=>dt.setData('text/html',j.html));await sleep(800);
+for(const n of j.images.slice(1))await img(n);
+await sleep(3000);
+const res={title:ta.value,expect:j.images.length,imgs:ed.querySelectorAll('img').length,failed:/上传失败|重试/.test(ed.innerText)};
+fire([...document.querySelectorAll('button')].find(b=>b.innerText.includes('发布设置')));await sleep(1000);
+fire(leaf('发布到专栏').pop());await sleep(800);
+fire(document.querySelector('.css-1nna83t'));await sleep(800);   // 专栏下拉（类名若变，用 find 找当前专栏名那个 div）
+const o=leaf(COL);if(!o.length)return {...res,err:'专栏选项没找到'};fire(o[o.length-1]);await sleep(600);
+fire(leaf('添加话题')[0]||[...document.querySelectorAll('button,div,span')].find(e=>e.innerText&&e.innerText.trim()==='添加话题'));await sleep(600);
+const inp=[...document.querySelectorAll('input')].find(i=>/话题/.test(i.placeholder));
+if(inp){inp.focus();Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(inp,'日语学习');inp.dispatchEvent(new Event('input',{bubbles:true}));await sleep(1500);const s=leaf('日语学习').filter(e=>e!==inp);if(s.length)fire(s[s.length-1]);await sleep(500);}
+const t=document.body.innerText;res.settings=t.slice(t.indexOf('文章话题'),t.indexOf('定时发布')).replace(/\s+/g,' ');
+return res;
+})()
