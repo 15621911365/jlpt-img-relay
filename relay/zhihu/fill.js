@@ -13,7 +13,7 @@ const ed=document.querySelector('.public-DraftEditor-content');
 const endCaret=()=>{ed.focus();const s=getSelection();s.selectAllChildren(ed);s.collapseToEnd();};
 const paste=f=>{const dt=new DataTransfer();f(dt);ed.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));};
 const img=async n=>{const b=await fetch(BASE+n).then(r=>r.blob());endCaret();paste(dt=>dt.items.add(new File([b],n,{type:b.type||'image/png'})));await sleep(2500);};
-if(j.video){const b=await fetch(BASE+j.video).then(r=>r.blob());const inp=document.querySelector('.VideoUploadButton-fileInput');const dt=new DataTransfer();dt.items.add(new File([b],j.video,{type:'video/mp4'}));inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}));await sleep(10000);}
+if(j.video){const b=await fetch(BASE+j.video).then(r=>r.blob());ed.focus();fire([...document.querySelectorAll('button')].find(b=>b.innerText.includes('视频')));await sleep(1500);const inp=document.querySelector('.VideoUploadButton-fileInput');const dt=new DataTransfer();dt.items.add(new File([b],j.video,{type:'video/mp4'}));inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}));await sleep(10000);}
 if(j.images.length)await img(j.images[0]);endCaret();paste(dt=>dt.setData('text/html',j.html));await sleep(800);
 for(const n of j.images.slice(1))await img(n);
 await sleep(3000);
