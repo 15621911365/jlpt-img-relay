@@ -13,10 +13,11 @@ const ed=document.querySelector('.public-DraftEditor-content');
 const endCaret=()=>{ed.focus();const s=getSelection();s.selectAllChildren(ed);s.collapseToEnd();};
 const paste=f=>{const dt=new DataTransfer();f(dt);ed.dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));};
 const img=async n=>{const b=await fetch(BASE+n).then(r=>r.blob());endCaret();paste(dt=>dt.items.add(new File([b],n,{type:b.type||'image/png'})));await sleep(2500);};
-await img(j.images[0]);endCaret();paste(dt=>dt.setData('text/html',j.html));await sleep(800);
+if(j.video){const b=await fetch(BASE+j.video).then(r=>r.blob());const inp=document.querySelector('.VideoUploadButton-fileInput');const dt=new DataTransfer();dt.items.add(new File([b],j.video,{type:'video/mp4'}));inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}));await sleep(10000);}
+if(j.images.length)await img(j.images[0]);endCaret();paste(dt=>dt.setData('text/html',j.html));await sleep(800);
 for(const n of j.images.slice(1))await img(n);
 await sleep(3000);
-const res={title:ta.value,expect:j.images.length,imgs:ed.querySelectorAll('img').length,failed:/上传失败|重试/.test(ed.innerText)};
+const res={title:ta.value,expect:j.images.length,imgs:ed.querySelectorAll('img').length,video:!!j.video,videoBlocks:ed.querySelectorAll('video,[class*=ideo]').length,failed:/上传失败|重试/.test(ed.innerText)};
 fire([...document.querySelectorAll('button')].find(b=>b.innerText.includes('发布设置')));await sleep(1000);
 fire(leaf('发布到专栏').pop());await sleep(800);
 fire(document.querySelector('.css-1nna83t'));await sleep(800);   // 专栏下拉（类名若变，用 find 找当前专栏名那个 div）
