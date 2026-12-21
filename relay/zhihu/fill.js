@@ -1,5 +1,5 @@
 // 在 https://zhuanlan.zhihu.com/write 页面用 javascript_tool 一次执行：标题+正文+图片+专栏+话题。
-// 用法: window.P={sha:'<提交sha>',id:'g1_03',col:'<专栏名(下拉里显示的完整名)>'}; (0,eval)(await fetch(`https://raw.githubusercontent.com/15621911365/jlpt-img-relay/${P.sha}/relay/zhihu/fill.js`).then(r=>r.text()))
+// 用法: window.P={sha:'<提交sha>',id:'g1_03',col:'<专栏名(下拉里显示的完整名)>',when:'2026-12-22 08:00'(可省略=立即发布；知乎只允许未来30分钟~48小时)}; (0,eval)(await fetch(`https://raw.githubusercontent.com/15621911365/jlpt-img-relay/${P.sha}/relay/zhihu/fill.js`).then(r=>r.text()))
 // 执行完脚本已把「发布」按钮聚焦，之后用 computer key Return 触发（鼠标坐标/JS click 都不稳）；再 screenshot(scale 0.2) 唤醒隐藏面板，等几秒，页面标题变成文章标题=发布成功。
 (async()=>{
 const {sha,id,col:COL}=window.P;const BASE=`https://raw.githubusercontent.com/15621911365/jlpt-img-relay/${sha}/relay/zhihu/${id}/`;
@@ -25,7 +25,18 @@ const o=leaf(COL);if(!o.length)return {...res,err:'专栏选项没找到'};fire(
 fire(leaf('添加话题')[0]||[...document.querySelectorAll('button,div,span')].find(e=>e.innerText&&e.innerText.trim()==='添加话题'));await sleep(600);
 const inp=[...document.querySelectorAll('input')].find(i=>/话题/.test(i.placeholder));
 if(inp){inp.focus();Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(inp,'日语学习');inp.dispatchEvent(new Event('input',{bubbles:true}));await sleep(1500);const s=leaf('日语学习').filter(e=>e!==inp);if(s.length)fire(s[s.length-1]);await sleep(500);}
+
+if(window.P.when){const [dd,tt]=window.P.when.split(' ');const [Y,M,Dn]=dd.split('-').map(Number),[hh,mi]=tt.split(':');
+ const lab=[...document.querySelectorAll('label')].find(l=>l.innerText.trim()==='定时发布');fire(lab.parentElement.querySelector('input'));await sleep(1200);
+ const bs=()=>[...document.querySelectorAll('.DateTimePicker button')];
+ const pick=async(i,txt)=>{fire(bs()[i]);await sleep(700);const o=[...document.querySelectorAll('button.Select-option')].filter(e=>e.getBoundingClientRect().width>0&&e.innerText.trim()===txt);fire(o[o.length-1]);await sleep(500);};
+ fire(bs()[0]);await sleep(800);
+ const head=()=>document.querySelector('.Calendar-topToolDate').innerText.match(/(\d+) 年 (\d+) 月/);
+ for(let k=0;k<3;k++){const h=head();const diff=(Y-+h[1])*12+(M-+h[2]);if(diff<=0)break;fire(document.querySelector('.Calendar-topToolButton--next,[class*=topToolButton--nex]'));await sleep(500);}
+ const d=[...document.querySelectorAll('.Calendar-day')].filter(e=>!/is-disabled|is-not-this-month/.test(e.className)&&e.innerText.trim()===String(Dn));fire(d[0]);await sleep(700);
+ await pick(1,hh.padStart(2,'0'));await pick(2,mi.padStart(2,'0'));
+ res.when=bs().map(b=>b.innerText).join(' ');fire([...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='确认'));await sleep(1000);}
 const t=document.body.innerText;res.settings=t.slice(t.indexOf('文章话题'),t.indexOf('定时发布')).replace(/\s+/g,' ');
-const pb=[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='发布');pb.scrollIntoView({block:'center'});pb.focus();res.publishFocused=document.activeElement===pb;
+const pb=[...document.querySelectorAll('button')].find(b=>/^(定时)?发布$/.test(b.innerText.trim()));pb.scrollIntoView({block:'center'});pb.focus();res.publishFocused=document.activeElement===pb;
 return res;
 })()
