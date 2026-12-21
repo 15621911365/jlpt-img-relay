@@ -1,6 +1,6 @@
 // 在 https://zhuanlan.zhihu.com/write 页面用 javascript_tool 一次执行：标题+正文+图片+专栏+话题。
 // 用法: window.P={sha:'<提交sha>',id:'g1_03',col:'<专栏名(下拉里显示的完整名)>'}; (0,eval)(await fetch(`https://raw.githubusercontent.com/15621911365/jlpt-img-relay/${P.sha}/relay/zhihu/fill.js`).then(r=>r.text()))
-// 执行完用真实鼠标点右下角「发布」(≈ 坐标 973,768)，JS click 发布无效。
+// 执行完用真实鼠标点返回值里的 publishBtn 坐标(computer left_click)；JS click 发布无效。
 (async()=>{
 const {sha,id,col:COL}=window.P;const BASE=`https://raw.githubusercontent.com/15621911365/jlpt-img-relay/${sha}/relay/zhihu/${id}/`;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -25,5 +25,6 @@ fire(leaf('添加话题')[0]||[...document.querySelectorAll('button,div,span')].
 const inp=[...document.querySelectorAll('input')].find(i=>/话题/.test(i.placeholder));
 if(inp){inp.focus();Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(inp,'日语学习');inp.dispatchEvent(new Event('input',{bubbles:true}));await sleep(1500);const s=leaf('日语学习').filter(e=>e!==inp);if(s.length)fire(s[s.length-1]);await sleep(500);}
 const t=document.body.innerText;res.settings=t.slice(t.indexOf('文章话题'),t.indexOf('定时发布')).replace(/\s+/g,' ');
+const pb=[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='发布');const r=pb.getBoundingClientRect();res.publishBtn=[Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)];
 return res;
 })()
